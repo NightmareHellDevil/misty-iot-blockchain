@@ -1,0 +1,30 @@
+{
+  "name": "misty-iot-blockchain",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NightmareHellDevil/misty-iot-blockchain.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/NightmareHellDevil/misty-iot-blockchain/issues"
+  },
+  "homepage": "https://github.com/NightmareHellDevil/misty-iot-blockchain#readme",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "hardhat": "^2.30.0"
+  },
+  "dependencies": {
+    "aedes": "^1.2.0",
+    "ethers": "^6.17.0",
+    "mqtt": "^5.17.0"
+  }
+}
