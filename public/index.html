@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Misty — IoT & Blockchain Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <div class="max-w-6xl mx-auto px-6 py-8">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-800 pb-5 mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-cyan-400">Misty Smart Humidifier</h1>
+        <p class="text-sm text-slate-400">Local IoT (MQTT) + Blockchain (Hardhat) Monitoring & Hash Verifier</p>
+      </div>
+      <div class="mt-3 md:mt-0 text-xs text-slate-400 bg-slate-900 px-3 py-2 rounded-lg border border-slate-800">
+        Smart Contract: <span id="contractAddr" class="text-cyan-300 font-mono">Loading...</span>
+      </div>
+    </div>
+
+    <!-- Kartu Status Utama -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <p class="text-xs uppercase tracking-wider text-slate-400">Kelembapan Ruangan Terkini</p>
+        <p id="latestHumidity" class="text-4xl font-bold text-white mt-2">--%</p>
+        <p class="text-xs text-slate-500 mt-1">Target ideal: 40% – 50%</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <p class="text-xs uppercase tracking-wider text-slate-400">Status Mesin Uap (MISTY-01)</p>
+        <p id="latestStatus" class="text-4xl font-bold text-slate-400 mt-2">--</p>
+        <p class="text-xs text-slate-500 mt-1">Otomatisasi via MQTT & Node.js</p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <p class="text-xs uppercase tracking-wider text-slate-400">Total Log Tercatat di Blockchain</p>
+        <p id="totalRecords" class="text-4xl font-bold text-emerald-400 mt-2">0</p>
+        <p class="text-xs text-slate-500 mt-1">Auto-refresh setiap 5 detik</p>
+      </div>
+    </div>
+
+    <!-- Panel Uji Integritas & Simulasi Manipulasi Data (Stage 6) -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-8">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-semibold text-amber-400">Verifikasi Integritas & Simulasi Manipulasi Data</h2>
+        <span class="text-xs text-slate-400">Klik tombol "Uji Hash" pada salah satu baris tabel di bawah</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Device ID</label>
+          <input id="vDeviceId" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono" placeholder="MISTY-01" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Humidity (%) — Coba ubah angka ini!</label>
+          <input id="vHumidity" type="number" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono text-amber-300" placeholder="38" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Status Mesin</label>
+          <input id="vStatus" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono" placeholder="ON / OFF" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Timestamp (Unix)</label>
+          <input id="vTimestamp" type="number" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono" placeholder="1796785020" />
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label class="block text-xs text-slate-400 mb-1">SHA256 Hash Asli yang Tersimpan di Blockchain (Immutable)</label>
+        <input id="vOnChainHash" type="text" readonly class="w-full bg-slate-950/60 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-400" placeholder="Pilih data dari tabel untuk mengisi hash asli..." />
+      </div>
+
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <button onclick="verifyIntegrity()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-5 py-2 rounded-lg text-sm transition">
+          Hitung Ulang & Verifikasi Hash
+        </button>
+        <div id="verifyResult" class="text-sm font-medium px-4 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-400">
+          Menunggu pengujian data...
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabel Riwayat Data Blockchain -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+        <h2 class="text-lg font-semibold">Riwayat Transaksi Blockchain (Hardhat Ledger)</h2>
+        <button onclick="loadRecords()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg">Refresh Manual</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-950/60 text-slate-400 text-xs uppercase border-b border-slate-800">
+              <th class="py-3 px-4">#</th>
+              <th class="py-3 px-4">Waktu</th>
+              <th class="py-3 px-4">Kelembapan</th>
+              <th class="py-3 px-4">Mesin Uap</th>
+              <th class="py-3 px-4">SHA256 Data Hash</th>
+              <th class="py-3 px-4">Blockchain Tx Hash</th>
+              <th class="py-3 px-4 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="recordsTable" class="divide-y divide-slate-800 font-mono text-xs">
+            <tr>
+              <td colspan="7" class="py-6 text-center text-slate-500">Memuat data dari Hardhat...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allRecords = [];
+
+    async function sha256Hex(message) {
+      const msgBuffer = new TextEncoder().encode(message);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function loadRecords() {
+      try {
+        const res = await fetch("/api/records");
+        const data = await res.json();
+        if (data.error) return;
+
+        document.getElementById("contractAddr").textContent = data.contractAddress;
+        allRecords = data.records;
+        document.getElementById("totalRecords").textContent = allRecords.length;
+
+        if (allRecords.length > 0) {
+          const latest = allRecords[allRecords.length - 1];
+          document.getElementById("latestHumidity").textContent = latest.humidity + "%";
+          const statusEl = document.getElementById("latestStatus");
+          statusEl.textContent = latest.humidifierStatus;
+          statusEl.className =
+            latest.humidifierStatus === "ON"
+              ? "text-4xl font-bold text-cyan-400 mt-2"
+              : "text-4xl font-bold text-slate-400 mt-2";
+        }
+
+        const tbody = document.getElementById("recordsTable");
+        if (allRecords.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-500">Belum ada data. Jalankan backend.js dan simulator.js.</td></tr>';
+          return;
+        }
+
+        // Tampilkan data terbaru di paling atas
+        const reversed = [...allRecords].reverse();
+        tbody.innerHTML = reversed
+          .map((r) => {
+            const dateStr = new Date(r.timestamp * 1000).toLocaleTimeString("id-ID");
+            const badge =
+              r.humidifierStatus === "ON"
+                ? '<span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">ON</span>'
+                : '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400">OFF</span>';
+
+            return `
+              <tr class="hover:bg-slate-800/40">
+                <td class="py-3 px-4 text-slate-400">${r.index}</td>
+                <td class="py-3 px-4">${dateStr}</td>
+                <td class="py-3 px-4 font-bold text-white">${r.humidity}%</td>
+                <td class="py-3 px-4">${badge}</td>
+                <td class="py-3 px-4 text-emerald-400" title="${r.dataHash}">${r.dataHash.slice(0, 16)}...</td>
+                <td class="py-3 px-4 text-purple-400" title="${r.txHash}">${r.txHash.slice(0, 16)}...</td>
+                <td class="py-3 px-4 text-right">
+                  <button onclick="selectForVerify(${r.index})" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 px-3 py-1 rounded">
+                    Uji Hash
+                  </button>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function selectForVerify(index) {
+      const rec = allRecords.find((r) => r.index === index);
+      if (!rec) return;
+
+      document.getElementById("vDeviceId").value = rec.deviceId;
+      document.getElementById("vHumidity").value = rec.humidity;
+      document.getElementById("vStatus").value = rec.humidifierStatus;
+      document.getElementById("vTimestamp").value = rec.timestamp;
+      document.getElementById("vOnChainHash").value = rec.dataHash;
+
+      verifyIntegrity();
+    }
+
+    async function verifyIntegrity() {
+      const deviceId = document.getElementById("vDeviceId").value;
+      const humidity = document.getElementById("vHumidity").value;
+      const status = document.getElementById("vStatus").value;
+      const timestamp = document.getElementById("vTimestamp").value;
+      const onChainHash = document.getElementById("vOnChainHash").value;
+
+      if (!onChainHash) return;
+
+      const rawPayload = `${deviceId}|${humidity}|${status}|${timestamp}`;
+      const recalculatedHash = await sha256Hex(rawPayload);
+      const resultBox = document.getElementById("verifyResult");
+
+      if (recalculatedHash === onChainHash) {
+        resultBox.className = "text-sm font-semibold px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300";
+        resultBox.textContent = "VALID: Data asli & sesuai dengan catatan Blockchain!";
+      } else {
+        resultBox.className = "text-sm font-semibold px-4 py-2 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300";
+        resultBox.textContent = `TAMPERED (TIDAK VALID): Data telah diubah! Hash baru: ${recalculatedHash.slice(0, 16)}...`;
+      }
+    }
+
+    loadRecords();
+    setInterval(loadRecords, 5000);
+  </script>
+</body>
+</html>
