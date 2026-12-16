@@ -1,10 +1,11 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const mqtt = require("mqtt");
 const { ethers } = require("ethers");
 const contractArtifact = require("./artifacts/contracts/MistyHumidifier.sol/MistyHumidifier.json");
 
-const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+const CONTRACT_ADDRESS = "0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f";
 const PORT = 3000;
 
 const provider = new ethers.JsonRpcProvider("http://127.0.0.1:8545");
@@ -14,7 +15,35 @@ const mistyContract = new ethers.Contract(
   provider
 );
 
+// Hubungkan dashboard ke MQTT Broker lokal untuk mengirim perintah tombol ON/OFF
+const mqttClient = mqtt.connect("mqtt://localhost:1883");
+
 const server = http.createServer(async (req, res) => {
+  // Endpoint untuk tombol kontrol ON / OFF / AUTO dari tampilan web
+  if (req.url === "/api/control" && req.method === "POST") {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk.toString();
+    });
+    req.on("end", () => {
+      try {
+        const { action } = JSON.parse(body);
+        if (["ON", "OFF", "AUTO"].includes(action)) {
+          mqttClient.publish("misty/mode", JSON.stringify({ action }));
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ success: true, action }));
+        } else {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "Perintah tidak valid" }));
+        }
+      } catch (err) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return;
+  }
+
   // Endpoint API untuk mengambil data & Tx Hash dari Blockchain
   if (req.url === "/api/records") {
     try {

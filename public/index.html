@@ -21,20 +21,45 @@
 
     <!-- Kartu Status Utama -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Kelembapan Ruangan Terkini</p>
-        <p id="latestHumidity" class="text-4xl font-bold text-white mt-2">--%</p>
-        <p class="text-xs text-slate-500 mt-1">Target ideal: 40% – 50%</p>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+        <div>
+          <p class="text-xs uppercase tracking-wider text-slate-400">Kelembapan Ruangan Terkini</p>
+          <p id="latestHumidity" class="text-4xl font-bold text-white mt-2">--%</p>
+        </div>
+        <p class="text-xs text-slate-500 mt-4">Target ideal: 40% – 50%</p>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Status Mesin Uap (MISTY-01)</p>
-        <p id="latestStatus" class="text-4xl font-bold text-slate-400 mt-2">--</p>
-        <p class="text-xs text-slate-500 mt-1">Otomatisasi via MQTT & Node.js</p>
+
+      <!-- Kartu Status Mesin + Tombol Kontrol ON / OFF / AUTO -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <p class="text-xs uppercase tracking-wider text-slate-400">Status Mesin Uap (MISTY-01)</p>
+            <span id="modeBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-300">AUTO</span>
+          </div>
+          <p id="latestStatus" class="text-4xl font-bold text-slate-400 mt-2">--</p>
+        </div>
+        <div class="mt-4">
+          <div class="flex gap-2">
+            <button onclick="sendControl('ON')" class="flex-1 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-semibold py-1.5 rounded-lg text-xs transition cursor-pointer">
+              ON
+            </button>
+            <button onclick="sendControl('OFF')" class="flex-1 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-semibold py-1.5 rounded-lg text-xs transition cursor-pointer">
+              OFF
+            </button>
+            <button onclick="sendControl('AUTO')" class="flex-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold py-1.5 rounded-lg text-xs transition cursor-pointer">
+              AUTO
+            </button>
+          </div>
+          <p id="controlFeedback" class="text-xs text-slate-500 mt-2">Otomatisasi via MQTT & Node.js</p>
+        </div>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Total Log Tercatat di Blockchain</p>
-        <p id="totalRecords" class="text-4xl font-bold text-emerald-400 mt-2">0</p>
-        <p class="text-xs text-slate-500 mt-1">Auto-refresh setiap 5 detik</p>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+        <div>
+          <p class="text-xs uppercase tracking-wider text-slate-400">Total Log Tercatat di Blockchain</p>
+          <p id="totalRecords" class="text-4xl font-bold text-emerald-400 mt-2">0</p>
+        </div>
+        <p class="text-xs text-slate-500 mt-4">Auto-refresh setiap 5 detik</p>
       </div>
     </div>
 
@@ -70,7 +95,7 @@
       </div>
 
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <button onclick="verifyIntegrity()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-5 py-2 rounded-lg text-sm transition">
+        <button onclick="verifyIntegrity()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-5 py-2 rounded-lg text-sm transition cursor-pointer">
           Hitung Ulang & Verifikasi Hash
         </button>
         <div id="verifyResult" class="text-sm font-medium px-4 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-400">
@@ -83,7 +108,7 @@
     <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
         <h2 class="text-lg font-semibold">Riwayat Transaksi Blockchain (Hardhat Ledger)</h2>
-        <button onclick="loadRecords()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg">Refresh Manual</button>
+        <button onclick="loadRecords()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">Refresh Manual</button>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-sm">
@@ -110,6 +135,36 @@
 
   <script>
     let allRecords = [];
+
+    async function sendControl(action) {
+      try {
+        const res = await fetch("/api/control", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          const modeBadge = document.getElementById("modeBadge");
+          const feedback = document.getElementById("controlFeedback");
+          if (action === "AUTO") {
+            modeBadge.textContent = "AUTO";
+            feedback.textContent = "Mode otomatis aktif (<40% ON, >=50% OFF)";
+          } else {
+            modeBadge.textContent = "MANUAL";
+            const statusEl = document.getElementById("latestStatus");
+            statusEl.textContent = action;
+            statusEl.className =
+              action === "ON"
+                ? "text-4xl font-bold text-cyan-400 mt-2"
+                : "text-4xl font-bold text-slate-400 mt-2";
+            feedback.textContent = `Perintah manual ${action} dikirim ke perangkat`;
+          }
+        }
+      } catch (err) {
+        console.error("Gagal mengirim perintah kontrol:", err);
+      }
+    }
 
     async function sha256Hex(message) {
       const msgBuffer = new TextEncoder().encode(message);
@@ -145,7 +200,6 @@
           return;
         }
 
-        // Tampilkan data terbaru di paling atas
         const reversed = [...allRecords].reverse();
         tbody.innerHTML = reversed
           .map((r) => {
@@ -164,7 +218,7 @@
                 <td class="py-3 px-4 text-emerald-400" title="${r.dataHash}">${r.dataHash.slice(0, 16)}...</td>
                 <td class="py-3 px-4 text-purple-400" title="${r.txHash}">${r.txHash.slice(0, 16)}...</td>
                 <td class="py-3 px-4 text-right">
-                  <button onclick="selectForVerify(${r.index})" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 px-3 py-1 rounded">
+                  <button onclick="selectForVerify(${r.index})" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 px-3 py-1 rounded cursor-pointer">
                     Uji Hash
                   </button>
                 </td>

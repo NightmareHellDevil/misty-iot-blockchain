@@ -5,8 +5,7 @@ const crypto = require("crypto");
 const { ethers } = require("ethers");
 const contractArtifact = require("./artifacts/contracts/MistyHumidifier.sol/MistyHumidifier.json");
 
-// Alamat Smart Contract dari hasil deploy Tahap 1
-const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+const CONTRACT_ADDRESS = "0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f";
 const MQTT_PORT = 1883;
 
 async function main() {
@@ -34,27 +33,53 @@ async function main() {
   // 3. Hubungkan Backend sebagai MQTT Client
   const client = mqtt.connect(`mqtt://localhost:${MQTT_PORT}`);
   let humidifierStatus = "OFF";
+  let controlMode = "AUTO"; // "AUTO" atau "MANUAL"
 
   client.on("connect", () => {
-    console.log("[BACKEND] Subscribe ke topik: misty/sensor\n");
-    client.subscribe("misty/sensor");
+    console.log("[BACKEND] Subscribe ke topik: misty/sensor & misty/mode\n");
+    client.subscribe(["misty/sensor", "misty/mode"]);
   });
 
   client.on("message", async (topic, message) => {
+    // Terima perintah tombol ON / OFF / AUTO dari Web Dashboard
+    if (topic === "misty/mode") {
+      try {
+        const cmd = JSON.parse(message.toString());
+        if (cmd.action === "AUTO") {
+          controlMode = "AUTO";
+          console.log(">>> [MODE] Kembali ke OTOMATIS (<40% ON, >=50% OFF) <<<\n");
+        } else if (cmd.action === "ON" || cmd.action === "OFF") {
+          controlMode = "MANUAL";
+          humidifierStatus = cmd.action;
+          client.publish(
+            "misty/control",
+            JSON.stringify({ status: humidifierStatus })
+          );
+          console.log(`>>> [MANUAL] Tombol Dashboard ditekan -> Mesin: ${humidifierStatus} <<<\n`);
+        }
+      } catch (err) {
+        console.error("[ERROR MODE]", err.message);
+      }
+      return;
+    }
+
+    // Terima data kelembapan berkala dari Simulator
     if (topic === "misty/sensor") {
       try {
         const sensorData = JSON.parse(message.toString());
         const { deviceId, humidity } = sensorData;
         const timestamp = Math.floor(Date.now() / 1000);
 
-        // Logika otomatisasi mesin uap (Threshold Logic)
-        if (humidity < 40) {
-          humidifierStatus = "ON";
-        } else if (humidity >= 50) {
-          humidifierStatus = "OFF";
+        // Logika otomatis hanya berjalan jika mode sedang AUTO
+        if (controlMode === "AUTO") {
+          if (humidity < 40) {
+            humidifierStatus = "ON";
+          } else if (humidity >= 50) {
+            humidifierStatus = "OFF";
+          }
         }
 
-        // Kirim perintah ON/OFF balik ke simulator perangkat via MQTT
+        // Kirim status terkini ke simulator perangkat via MQTT
         client.publish(
           "misty/control",
           JSON.stringify({ status: humidifierStatus })
@@ -67,7 +92,7 @@ async function main() {
           .update(rawPayload)
           .digest("hex");
 
-        console.log(`[SENSOR] ${deviceId} | Kelembapan: ${humidity}% | Mesin: ${humidifierStatus}`);
+        console.log(`[SENSOR] ${deviceId} | Kelembapan: ${humidity}% | Mesin: ${humidifierStatus} (${controlMode})`);
         console.log(`[SHA256] ${dataHash}`);
 
         // Simpan data dan hash ke Smart Contract Hardhat
