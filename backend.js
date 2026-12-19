@@ -5,7 +5,7 @@ const crypto = require("crypto");
 const { ethers } = require("ethers");
 const contractArtifact = require("./artifacts/contracts/MistyHumidifier.sol/MistyHumidifier.json");
 
-const CONTRACT_ADDRESS = "0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f";
+const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
 const MQTT_PORT = 1883;
 
 async function main() {

@@ -5,136 +5,169 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Misty — IoT & Blockchain Dashboard</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: "class" };
+  </script>
+  <script>
+    (function () {
+      let theme = null;
+      try { theme = localStorage.getItem("misty-theme"); } catch (e) {}
+      if (!theme) {
+        theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      document.documentElement.classList.toggle("dark", theme === "dark");
+    })();
+  </script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
-  <div class="max-w-6xl mx-auto px-6 py-8">
-    <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-800 pb-5 mb-6">
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans transition-colors duration-200">
+  <div class="w-screen min-h-screen lg:h-screen lg:overflow-y-auto flex flex-col gap-4 px-4 md:px-6 py-4">
+    <header class="shrink-0 flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-slate-300 dark:border-slate-800 pb-3">
       <div>
-        <h1 class="text-2xl font-bold text-cyan-400">Misty Smart Humidifier</h1>
-        <p class="text-sm text-slate-400">Local IoT (MQTT) + Blockchain (Hardhat) Monitoring & Hash Verifier</p>
+        <h1 class="text-2xl md:text-4xl font-bold text-cyan-600 dark:text-cyan-400 mb-2">Misty Smart Humidifier</h1>
+        <p class="text-md md:text-md text-slate-500 dark:text-slate-400">Local IoT (MQTT) + Blockchain (Hardhat) Monitoring & Hash Verifier</p>
       </div>
-      <div class="mt-3 md:mt-0 text-xs text-slate-400 bg-slate-900 px-3 py-2 rounded-lg border border-slate-800">
-        Smart Contract: <span id="contractAddr" class="text-cyan-300 font-mono">Loading...</span>
-      </div>
-    </div>
-
-    <!-- Kartu Status Utama -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
-        <div>
-          <p class="text-xs uppercase tracking-wider text-slate-400">Kelembapan Ruangan Terkini</p>
-          <p id="latestHumidity" class="text-4xl font-bold text-white mt-2">--%</p>
+      <div class="flex items-center gap-3">
+        <div class="text-md text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-800 min-w-0">
+          Smart Contract: <span id="contractAddr" class="text-cyan-700 dark:text-cyan-300 font-mono break-all">Loading...</span>
         </div>
-        <p class="text-xs text-slate-500 mt-4">Target ideal: 40% – 50%</p>
+        <button id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Ganti tema terang/gelap" title="Ganti tema"
+          class="shrink-0 w-11 h-11 flex items-center justify-center rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500">
+          <svg class="hidden dark:block w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+          <svg class="block dark:hidden w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="shrink-0 grid grid-cols-1 md:grid-cols-3 gap-6 md:h-60">
+      <div class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between">
+        <div>
+          <p class="text-md uppercase tracking-wider text-slate-500 dark:text-slate-400">Kelembapan Ruangan Terkini</p>
+          <p id="latestHumidity" class="text-7xl mt-10 font-bold text-slate-900 dark:text-white mt-1">--%</p>
+        </div>
+        <p class="text-md text-slate-500 mt-2">Target ideal: 40% – 50%</p>
       </div>
 
-      <!-- Kartu Status Mesin + Tombol Kontrol ON / OFF / AUTO -->
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+      <div class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between">
-            <p class="text-xs uppercase tracking-wider text-slate-400">Status Mesin Uap (MISTY-01)</p>
-            <span id="modeBadge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-300">AUTO</span>
+            <p class="text-md uppercase tracking-wider text-slate-500 dark:text-slate-400">Status Mesin Uap (MISTY-01)</p>
+            <span id="modeBadge" class="text-md font-mono px-2 py-1.5 rounded bg-slate-200 text-cyan-700 dark:bg-slate-800 dark:text-cyan-300">AUTO</span>
           </div>
-          <p id="latestStatus" class="text-4xl font-bold text-slate-400 mt-2">--</p>
+          <p id="latestStatus" class="text-3xl font-bold text-slate-500 dark:text-slate-400 mt-1">--</p>
         </div>
-        <div class="mt-4">
+        <div class="mt-2">
           <div class="flex gap-2">
-            <button onclick="sendControl('ON')" class="flex-1 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-semibold py-1.5 rounded-lg text-xs transition cursor-pointer">
+            <button onclick="sendControl('ON')" class="flex-1 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-600/40 dark:border-cyan-500/40 text-cyan-700 dark:text-cyan-300 font-semibold py-2.5 rounded-lg text-xl transition cursor-pointer">
               ON
             </button>
-            <button onclick="sendControl('OFF')" class="flex-1 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-semibold py-1.5 rounded-lg text-xs transition cursor-pointer">
+            <button onclick="sendControl('OFF')" class="flex-1 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-600/40 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 font-semibold py-2.5 rounded-lg text-xl transition cursor-pointer">
               OFF
             </button>
-            <button onclick="sendControl('AUTO')" class="flex-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold py-1.5 rounded-lg text-xs transition cursor-pointer">
+            <button onclick="sendControl('AUTO')" class="flex-1 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold py-2.5 rounded-lg text-xl transition cursor-pointer">
               AUTO
             </button>
           </div>
-          <p id="controlFeedback" class="text-xs text-slate-500 mt-2">Otomatisasi via MQTT & Node.js</p>
+          <p id="controlFeedback" class="text-md text-slate-500 mt-2">Otomatisasi via MQTT & Node.js</p>
         </div>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+      <div class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl p-4 flex flex-col justify-between">
         <div>
-          <p class="text-xs uppercase tracking-wider text-slate-400">Total Log Tercatat di Blockchain</p>
-          <p id="totalRecords" class="text-4xl font-bold text-emerald-400 mt-2">0</p>
+          <p class="text-md uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Log Tercatat di Blockchain</p>
+          <p id="totalRecords" class="text-7xl mt-10 font-bold text-emerald-600 dark:text-emerald-400 mt-1">0</p>
         </div>
-        <p class="text-xs text-slate-500 mt-4">Auto-refresh setiap 5 detik</p>
+        <p class="text-md text-slate-500 mt-2">Auto-refresh setiap 5 detik</p>
       </div>
-    </div>
+    </section>
 
-    <!-- Panel Uji Integritas & Simulasi Manipulasi Data (Stage 6) -->
-    <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-8">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold text-amber-400">Verifikasi Integritas & Simulasi Manipulasi Data</h2>
-        <span class="text-xs text-slate-400">Klik tombol "Uji Hash" pada salah satu baris tabel di bawah</span>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Device ID</label>
-          <input id="vDeviceId" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono" placeholder="MISTY-01" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Humidity (%) — Coba ubah angka ini!</label>
-          <input id="vHumidity" type="number" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono text-amber-300" placeholder="38" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Status Mesin</label>
-          <input id="vStatus" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono" placeholder="ON / OFF" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Timestamp (Unix)</label>
-          <input id="vTimestamp" type="number" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono" placeholder="1796785020" />
-        </div>
+    <section class="shrink-0 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl p-4 md:h-96 mt-2">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-1 mb-3">
+        <h2 class="text-2xl font-semibold text-amber-600 dark:text-amber-400">Verifikasi Integritas & Simulasi Manipulasi Data</h2>
+        <span class="text-md text-slate-500 dark:text-slate-400">Klik tombol "Uji Hash" pada salah satu baris tabel di bawah</span>
       </div>
 
-      <div class="mb-4">
-        <label class="block text-xs text-slate-400 mb-1">SHA256 Hash Asli yang Tersimpan di Blockchain (Immutable)</label>
-        <input id="vOnChainHash" type="text" readonly class="w-full bg-slate-950/60 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-400" placeholder="Pilih data dari tabel untuk mengisi hash asli..." />
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-5">
+        <div>
+          <label class="block text-xl text-slate-500 dark:text-slate-400 mb-1">Device ID</label>
+          <input id="vDeviceId" type="text" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-7 py-3.5 text-lg font-mono focus:outline-none focus:ring-2 focus:ring-cyan-500/60" placeholder="MISTY-01" />
+        </div>
+        <div>
+          <label class="block text-xl text-slate-500 dark:text-slate-400 mb-1">Humidity (%) — Coba ubah angka ini!</label>
+          <input id="vHumidity" type="number" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-7 py-3.5 text-lg font-mono text-amber-700 dark:text-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-500/60" placeholder="38" />
+        </div>
+        <div>
+          <label class="block text-xl text-slate-500 dark:text-slate-400 mb-1">Status Mesin</label>
+          <input id="vStatus" type="text" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-7 py-3.5 text-lg  font-mono focus:outline-none focus:ring-2 focus:ring-cyan-500/60" placeholder="ON / OFF" />
+        </div>
+        <div>
+          <label class="block text-xl text-slate-500 dark:text-slate-400 mb-1">Timestamp (Unix)</label>
+          <input id="vTimestamp" type="number" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-7 py-3.5 text-lg  font-mono focus:outline-none focus:ring-2 focus:ring-cyan-500/60" placeholder="1796785020" />
+        </div>
       </div>
 
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <button onclick="verifyIntegrity()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-5 py-2 rounded-lg text-sm transition cursor-pointer">
+      <div class="mb-5">
+        <label class="block text-md text-slate-500 dark:text-slate-400 mb-1">SHA256 Hash Asli yang Tersimpan di Blockchain (Immutable)</label>
+        <input id="vOnChainHash" type="text" readonly class="w-full bg-slate-100 dark:bg-slate-950/60 border border-slate-300 dark:border-slate-800 rounded-lg px-7 py-3.5 text-lg font-mono text-slate-600 dark:text-slate-400" placeholder="Pilih data dari tabel untuk mengisi hash asli..." />
+      </div>
+
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <button onclick="verifyIntegrity()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-5 py-3.5 rounded-lg text-sm transition cursor-pointe mt-5">
           Hitung Ulang & Verifikasi Hash
         </button>
-        <div id="verifyResult" class="text-sm font-medium px-4 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-400">
+        <div id="verifyResult" class="text-sm font-medium px-5 py-3.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-500 dark:text-slate-400 mt-5">
           Menunggu pengujian data...
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Tabel Riwayat Data Blockchain -->
-    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
-        <h2 class="text-lg font-semibold">Riwayat Transaksi Blockchain (Hardhat Ledger)</h2>
-        <button onclick="loadRecords()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg cursor-pointer">Refresh Manual</button>
+    <section class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl overflow-hidden flex flex-col lg:flex-1 lg:min-h-[480px] mt-2">
+      <div class="shrink-0 px-5 py-3 border-b border-slate-300 dark:border-slate-800 flex justify-between items-center">
+        <h2 class="text-2xl font-semibold">Riwayat Transaksi Blockchain (Hardhat Ledger)</h2>
+        <button onclick="loadRecords()" class="text-md bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 px-3 py-1.5 rounded-lg cursor-pointer transition">Refresh Manual</button>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-sm">
-          <thead>
-            <tr class="bg-slate-950/60 text-slate-400 text-xs uppercase border-b border-slate-800">
-              <th class="py-3 px-4">#</th>
-              <th class="py-3 px-4">Waktu</th>
-              <th class="py-3 px-4">Kelembapan</th>
-              <th class="py-3 px-4">Mesin Uap</th>
-              <th class="py-3 px-4">SHA256 Data Hash</th>
-              <th class="py-3 px-4">Blockchain Tx Hash</th>
-              <th class="py-3 px-4 text-right">Aksi</th>
+      <div class="overflow-auto max-h-96 lg:max-h-none lg:flex-1 lg:min-h-[480px]">
+        <table class="w-full text-left border-collapse text-md">
+          <thead class="sticky top-0 z-10">
+            <tr class="bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400 text-md uppercase border-b border-slate-300 dark:border-slate-800">
+              <th class="py-2.5 px-4">#</th>
+              <th class="py-2.5 px-4">Waktu</th>
+              <th class="py-2.5 px-4">Kelembapan</th>
+              <th class="py-2.5 px-4">Mesin Uap</th>
+              <th class="py-2.5 px-4">SHA256 Data Hash</th>
+              <th class="py-2.5 px-4">Blockchain Tx Hash</th>
+              <th class="py-2.5 px-4 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody id="recordsTable" class="divide-y divide-slate-800 font-mono text-xs">
+          <tbody id="recordsTable" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono text-md">
             <tr>
               <td colspan="7" class="py-6 text-center text-slate-500">Memuat data dari Hardhat...</td>
             </tr>
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 
   <script>
     let allRecords = [];
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle("dark");
+      try { localStorage.setItem("misty-theme", isDark ? "dark" : "light"); } catch (e) {}
+    }
+
+    const STATUS_BASE = "text-3xl font-bold mt-1 ";
+    const STATUS_ON = STATUS_BASE + "text-cyan-600 dark:text-cyan-400";
+    const STATUS_OFF = STATUS_BASE + "text-slate-500 dark:text-slate-400";
+
+    const RESULT_BASE = "text-sm font-semibold px-4 py-1.5 rounded-lg border ";
+    const RESULT_OK = RESULT_BASE + "bg-emerald-500/15 border-emerald-600/40 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300";
+    const RESULT_BAD = RESULT_BASE + "bg-rose-500/15 border-rose-600/40 dark:border-rose-500/40 text-rose-700 dark:text-rose-300";
 
     async function sendControl(action) {
       try {
@@ -154,10 +187,7 @@
             modeBadge.textContent = "MANUAL";
             const statusEl = document.getElementById("latestStatus");
             statusEl.textContent = action;
-            statusEl.className =
-              action === "ON"
-                ? "text-4xl font-bold text-cyan-400 mt-2"
-                : "text-4xl font-bold text-slate-400 mt-2";
+            statusEl.className = action === "ON" ? STATUS_ON : STATUS_OFF;
             feedback.textContent = `Perintah manual ${action} dikirim ke perangkat`;
           }
         }
@@ -188,10 +218,7 @@
           document.getElementById("latestHumidity").textContent = latest.humidity + "%";
           const statusEl = document.getElementById("latestStatus");
           statusEl.textContent = latest.humidifierStatus;
-          statusEl.className =
-            latest.humidifierStatus === "ON"
-              ? "text-4xl font-bold text-cyan-400 mt-2"
-              : "text-4xl font-bold text-slate-400 mt-2";
+          statusEl.className = latest.humidifierStatus === "ON" ? STATUS_ON : STATUS_OFF;
         }
 
         const tbody = document.getElementById("recordsTable");
@@ -206,19 +233,19 @@
             const dateStr = new Date(r.timestamp * 1000).toLocaleTimeString("id-ID");
             const badge =
               r.humidifierStatus === "ON"
-                ? '<span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">ON</span>'
-                : '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400">OFF</span>';
+                ? '<span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-700 dark:text-cyan-300">ON</span>'
+                : '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400">OFF</span>';
 
             return `
-              <tr class="hover:bg-slate-800/40">
-                <td class="py-3 px-4 text-slate-400">${r.index}</td>
-                <td class="py-3 px-4">${dateStr}</td>
-                <td class="py-3 px-4 font-bold text-white">${r.humidity}%</td>
-                <td class="py-3 px-4">${badge}</td>
-                <td class="py-3 px-4 text-emerald-400" title="${r.dataHash}">${r.dataHash.slice(0, 16)}...</td>
-                <td class="py-3 px-4 text-purple-400" title="${r.txHash}">${r.txHash.slice(0, 16)}...</td>
-                <td class="py-3 px-4 text-right">
-                  <button onclick="selectForVerify(${r.index})" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 px-3 py-1 rounded cursor-pointer">
+              <tr class="hover:bg-slate-100 dark:hover:bg-slate-800/40">
+                <td class="py-2.5 px-4 text-slate-500 dark:text-slate-400">${r.index}</td>
+                <td class="py-2.5 px-4">${dateStr}</td>
+                <td class="py-2.5 px-4 font-bold text-slate-900 dark:text-white">${r.humidity}%</td>
+                <td class="py-2.5 px-4">${badge}</td>
+                <td class="py-2.5 px-4 text-emerald-700 dark:text-emerald-400" title="${r.dataHash}">${r.dataHash.slice(0, 16)}...</td>
+                <td class="py-2.5 px-4 text-purple-700 dark:text-purple-400" title="${r.txHash}">${r.txHash.slice(0, 16)}...</td>
+                <td class="py-2.5 px-4 text-right">
+                  <button onclick="selectForVerify(${r.index})" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-700 dark:text-amber-300 px-3 py-1 rounded cursor-pointer transition">
                     Uji Hash
                   </button>
                 </td>
@@ -258,10 +285,10 @@
       const resultBox = document.getElementById("verifyResult");
 
       if (recalculatedHash === onChainHash) {
-        resultBox.className = "text-sm font-semibold px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300";
+        resultBox.className = RESULT_OK;
         resultBox.textContent = "VALID: Data asli & sesuai dengan catatan Blockchain!";
       } else {
-        resultBox.className = "text-sm font-semibold px-4 py-2 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300";
+        resultBox.className = RESULT_BAD;
         resultBox.textContent = `TAMPERED (TIDAK VALID): Data telah diubah! Hash baru: ${recalculatedHash.slice(0, 16)}...`;
       }
     }
