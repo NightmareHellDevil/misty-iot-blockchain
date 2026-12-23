@@ -1,95 +1,820 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="night">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Misty — IoT & Blockchain Dashboard</title>
+  <title>Misty — Smart Humidifier IoT & Blockchain Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"DM Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root[data-theme="night"] {
+      --bg-page: #070a10;
+      --surface: #0e131d;
+      --surface-elevated: #141b29;
+      --surface-input: #090d14;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text-main: #f1f5f9;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #22d3ee;
+      --accent-soft: rgba(34, 211, 238, 0.14);
+      --stage-sky: linear-gradient(180deg, #03060c 0%, #091122 52%, #111b2e 75%, #090d16 75.5%, #05070c 100%);
+      --stage-horizon: rgba(56, 189, 248, 0.14);
+      --stage-text: #f8fafc;
+      --stage-sub: #94a3b8;
+      --stage-pill-bg: rgba(15, 23, 42, 0.68);
+      --stage-pill-border: rgba(148, 163, 184, 0.22);
+      --unit-front-top: #262f3f;
+      --unit-front-bot: #161d29;
+      --unit-side-top: #18202e;
+      --unit-side-bot: #0c1018;
+      --unit-top-a: #374357;
+      --unit-top-b: #232c3b;
+      --unit-stroke: rgba(255, 255, 255, 0.09);
+      --unit-btn-bg: radial-gradient(circle at 35% 30%, #2a3446, #141a25);
+      --unit-floor-shadow: rgba(0, 0, 0, 0.72);
+      --mist-rgb: 186, 238, 255;
+      --table-hover: rgba(148, 163, 184, 0.06);
+      --seg-on: #06b6d4;
+      --seg-hold: #f59e0b;
+      --seg-off: #475569;
+    }
+
+    :root[data-theme="day"] {
+      --bg-page: #edf3f9;
+      --surface: #ffffff;
+      --surface-elevated: #f1f5f9;
+      --surface-input: #f8fafc;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.20);
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --stage-sky: linear-gradient(180deg, #60a5fa 0%, #93c5fd 38%, #dbeafe 74.5%, #e2ebf5 75.5%, #cfdbe8 100%);
+      --stage-horizon: rgba(255, 255, 255, 0.65);
+      --stage-text: #0f172a;
+      --stage-sub: #334155;
+      --stage-pill-bg: rgba(255, 255, 255, 0.78);
+      --stage-pill-border: rgba(15, 23, 42, 0.14);
+      --unit-front-top: #ffffff;
+      --unit-front-bot: #e2e8f0;
+      --unit-side-top: #cbd5e1;
+      --unit-side-bot: #94a3b8;
+      --unit-top-a: #f8fafc;
+      --unit-top-b: #e2e8f0;
+      --unit-stroke: rgba(15, 23, 42, 0.10);
+      --unit-btn-bg: radial-gradient(circle at 35% 30%, #ffffff, #e2e8f0);
+      --unit-floor-shadow: rgba(15, 23, 42, 0.22);
+      --mist-rgb: 255, 255, 255;
+      --table-hover: rgba(15, 23, 42, 0.035);
+      --seg-on: #06b6d4;
+      --seg-hold: #f59e0b;
+      --seg-off: #64748b;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      transition: background-color 0.45s ease, color 0.35s ease;
+    }
+
+    .surface-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      transition: background-color 0.45s ease, border-color 0.35s ease;
+    }
+
+    .surface-elevated {
+      background-color: var(--surface-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .surface-input {
+      background-color: var(--surface-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+    }
+
+    .surface-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .text-main { color: var(--text-main); }
+    .text-sub { color: var(--text-sub); }
+    .text-muted { color: var(--text-muted); }
+    .border-hairline { border-color: var(--border); }
+    .table-row-hover:hover { background-color: var(--table-hover); }
+
+    /* Tesla-Inspired Hero Stage */
+    .hero-stage {
+      background: var(--stage-sky);
+      border: 1px solid var(--border);
+      transition: background 0.6s ease, border-color 0.35s ease;
+    }
+
+    .stage-horizon {
+      background: linear-gradient(90deg, transparent, var(--stage-horizon), transparent);
+    }
+
+    .stage-pill {
+      background: var(--stage-pill-bg);
+      border: 1px solid var(--stage-pill-border);
+      color: var(--stage-text);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Threshold Track Segments */
+    .seg-on { background-color: var(--seg-on); }
+    .seg-hold { background-color: var(--seg-hold); }
+    .seg-off { background-color: var(--seg-off); }
+
+    /* Sky Transitions */
+    .sky-day, .sky-night {
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    :root[data-theme="night"] .sky-day { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+    :root[data-theme="night"] .sky-night { opacity: 1; transform: translateY(0); }
+    :root[data-theme="day"] .sky-day { opacity: 1; transform: translateY(0); }
+    :root[data-theme="day"] .sky-night { opacity: 0; transform: translateY(10px); pointer-events: none; }
+
+    /* Drifting Clouds & Twinkling Stars */
+    @keyframes cloudDrift {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(16px); }
+    }
+    @keyframes cloudDriftSlow {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(-14px); }
+    }
+    @keyframes sunPulse {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.9); }
+      50% { opacity: 0.95; transform: scale(1.2); }
+    }
+
+    .cloud-a { animation: cloudDrift 14s ease-in-out infinite; }
+    .cloud-b { animation: cloudDriftSlow 18s ease-in-out infinite; }
+    .sun-glow { animation: sunPulse 6s ease-in-out infinite; transform-origin: center; }
+
+    .star {
+      position: absolute;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      box-shadow: 0 0 6px rgba(226, 232, 240, 0.7);
+      animation: twinkle var(--dur, 3.6s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    /* Humidifier 3D Power Button & Glows */
+    .unit-power-btn {
+      background: var(--unit-btn-bg);
+      border: 1.5px solid var(--border-strong);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.14),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.22),
+        0 8px 18px rgba(0, 0, 0, 0.26);
+      transition: transform 0.16s ease, border-color 0.35s ease, box-shadow 0.35s ease, color 0.35s ease;
+    }
+
+    .unit-power-btn:hover { transform: translate(-50%, -50%) scale(1.05); }
+    .unit-power-btn:active { transform: translate(-50%, -50%) scale(0.95); }
+
+    .unit-power-btn.state-on {
+      border-color: #22d3ee;
+      color: #22d3ee;
+      box-shadow:
+        0 0 0 5px rgba(34, 211, 238, 0.16),
+        0 0 26px rgba(34, 211, 238, 0.55),
+        inset 0 2px 4px rgba(255, 255, 255, 0.25);
+    }
+
+    .unit-power-btn.state-dry-warn {
+      border-color: #f59e0b;
+      color: #f59e0b;
+      box-shadow:
+        0 0 0 4px rgba(245, 158, 11, 0.16),
+        0 0 20px rgba(245, 158, 11, 0.38),
+        inset 0 2px 4px rgba(255, 255, 255, 0.16);
+    }
+
+    .unit-power-btn.state-off {
+      color: #64748b;
+    }
+
+    /* Animated Mist Plume */
+    .mist-plume {
+      opacity: 0;
+      transition: opacity 0.65s ease;
+      pointer-events: none;
+    }
+    .mist-plume.active { opacity: 1; }
+
+    @keyframes mistRise {
+      0% {
+        transform: translate3d(-50%, 0, 0) scale(0.42);
+        opacity: 0;
+      }
+      18% { opacity: 0.68; }
+      60% {
+        transform: translate3d(calc(-50% + var(--drift, 10px)), -68px, 0) scale(1.25);
+        opacity: 0.36;
+      }
+      100% {
+        transform: translate3d(calc(-50% + var(--drift-end, -14px)), -126px, 0) scale(1.95);
+        opacity: 0;
+      }
+    }
+
+    .mist-puff {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 44px;
+      height: 30px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(var(--mist-rgb), 0.9) 0%, rgba(var(--mist-rgb), 0.25) 55%, rgba(var(--mist-rgb), 0) 75%);
+      filter: blur(7px);
+      animation: mistRise var(--speed, 3.2s) ease-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    .unit-ambient-glow {
+      opacity: 0;
+      transition: opacity 0.6s ease, background 0.5s ease;
+    }
+    .unit-ambient-glow.on {
+      opacity: 0.42;
+      background: radial-gradient(ellipse at center, rgba(34, 211, 238, 0.55) 0%, transparent 68%);
+    }
+    .unit-ambient-glow.warn {
+      opacity: 0.28;
+      background: radial-gradient(ellipse at center, rgba(245, 158, 11, 0.45) 0%, transparent 68%);
+    }
+
+    @keyframes unitFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2px); }
+    }
+    .unit-breathe.active { animation: unitFloat 4s ease-in-out infinite; }
+
+    /* Theme Toggle Pills */
+    .theme-btn {
+      color: var(--text-sub);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .theme-btn.active {
+      background-color: var(--accent);
+      color: #061018;
+      font-weight: 600;
+    }
+    :root[data-theme="day"] .theme-btn.active {
+      color: #ffffff;
+    }
+
+    .auto-pill.active {
+      background: #22d3ee;
+      border-color: #22d3ee;
+      color: #041016;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+    }
+    :root[data-theme="day"] .auto-pill.active {
+      background: #0284c7;
+      border-color: #0284c7;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.28);
+    }
+
+    /* Active Legend Card Highlight */
+    .zone-card {
+      border: 1px solid var(--border);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+    }
+    .zone-card.active-on {
+      border-color: rgba(6, 182, 212, 0.75);
+      box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.22);
+    }
+    .zone-card.active-hold {
+      border-color: rgba(245, 158, 11, 0.85);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
+    }
+    .zone-card.active-off {
+      border-color: rgba(100, 116, 139, 0.75);
+      box-shadow: 0 0 0 1px rgba(100, 116, 139, 0.22);
+    }
+
+    .hash-break { word-break: break-all; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
-  <div class="max-w-6xl mx-auto px-6 py-8">
+<body class="min-h-screen font-sans antialiased">
+  <div class="max-w-6xl mx-auto px-5 sm:px-6 py-6 sm:py-8 space-y-6">
+
     <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-800 pb-5 mb-6">
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-hairline">
       <div>
-        <h1 class="text-2xl font-bold text-cyan-400">Misty Smart Humidifier</h1>
-        <p class="text-sm text-slate-400">Local IoT (MQTT) + Blockchain (Hardhat) Monitoring & Hash Verifier</p>
-      </div>
-      <div class="mt-3 md:mt-0 text-xs text-slate-400 bg-slate-900 px-3 py-2 rounded-lg border border-slate-800">
-        Smart Contract: <span id="contractAddr" class="text-cyan-300 font-mono">Loading...</span>
-      </div>
-    </div>
-
-    <!-- Kartu Status Utama -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Kelembapan Ruangan Terkini</p>
-        <p id="latestHumidity" class="text-4xl font-bold text-white mt-2">--%</p>
-        <p class="text-xs text-slate-500 mt-1">Target ideal: 40% – 50%</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Status Mesin Uap (MISTY-01)</p>
-        <p id="latestStatus" class="text-4xl font-bold text-slate-400 mt-2">--</p>
-        <p class="text-xs text-slate-500 mt-1">Otomatisasi via MQTT & Node.js</p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <p class="text-xs uppercase tracking-wider text-slate-400">Total Log Tercatat di Blockchain</p>
-        <p id="totalRecords" class="text-4xl font-bold text-emerald-400 mt-2">0</p>
-        <p class="text-xs text-slate-500 mt-1">Auto-refresh setiap 5 detik</p>
-      </div>
-    </div>
-
-    <!-- Panel Uji Integritas & Simulasi Manipulasi Data (Stage 6) -->
-    <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-8">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-semibold text-amber-400">Verifikasi Integritas & Simulasi Manipulasi Data</h2>
-        <span class="text-xs text-slate-400">Klik tombol "Uji Hash" pada salah satu baris tabel di bawah</span>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Device ID</label>
-          <input id="vDeviceId" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono" placeholder="MISTY-01" />
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-main">Misty</h1>
+          <span class="text-[11px] font-mono font-medium uppercase tracking-wider px-2 py-0.5 rounded-full surface-elevated text-sub">
+            Smart Humidifier
+          </span>
         </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Humidity (%) — Coba ubah angka ini!</label>
-          <input id="vHumidity" type="number" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono text-amber-300" placeholder="38" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Status Mesin</label>
-          <input id="vStatus" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono" placeholder="ON / OFF" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Timestamp (Unix)</label>
-          <input id="vTimestamp" type="number" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm font-mono" placeholder="1796785020" />
-        </div>
+        <p class="text-sm text-sub mt-0.5">Local IoT (MQTT) · Hardhat Blockchain Telemetry · SHA256 Hash Verifier</p>
       </div>
 
-      <div class="mb-4">
-        <label class="block text-xs text-slate-400 mb-1">SHA256 Hash Asli yang Tersimpan di Blockchain (Immutable)</label>
-        <input id="vOnChainHash" type="text" readonly class="w-full bg-slate-950/60 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-400" placeholder="Pilih data dari tabel untuk mengisi hash asli..." />
-      </div>
-
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <button onclick="verifyIntegrity()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-5 py-2 rounded-lg text-sm transition">
-          Hitung Ulang & Verifikasi Hash
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          id="contractCopyBtn"
+          onclick="copyContractAddr()"
+          title="Klik untuk menyalin alamat Smart Contract"
+          class="text-xs text-sub surface-card px-3 py-2 rounded-xl flex items-center gap-2 hover:opacity-90 transition cursor-pointer"
+        >
+          <span>Contract:</span>
+          <span id="contractAddr" class="font-mono text-[11px] sm:text-xs font-medium" style="color: var(--accent);">Loading...</span>
+          <span id="contractCopyHint" class="hidden text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400">Disalin</span>
         </button>
-        <div id="verifyResult" class="text-sm font-medium px-4 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-400">
+
+        <!-- Day / Night / Auto Toggle -->
+        <div class="surface-card rounded-xl p-1 flex items-center gap-0.5 text-xs" role="group" aria-label="Mode Suasana">
+          <button id="themeDay" onclick="setThemeMode('day')" class="theme-btn px-2.5 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer" title="Mode Siang">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
+            </svg>
+            <span class="hidden sm:inline">Siang</span>
+          </button>
+          <button id="themeNight" onclick="setThemeMode('night')" class="theme-btn px-2.5 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer" title="Mode Malam">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span class="hidden sm:inline">Malam</span>
+          </button>
+          <button id="themeAuto" onclick="setThemeMode('auto')" class="theme-btn px-2.5 py-1.5 rounded-lg cursor-pointer" title="Ikuti jam lokal">
+            Auto
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tesla-Inspired Hero Stage -->
+    <section class="hero-stage relative rounded-3xl overflow-hidden min-h-[470px] sm:min-h-[480px] flex flex-col justify-between p-6 sm:p-8 shadow-sm">
+      <!-- Sky Layer: Day (Sun & Clouds positioned in open sky, clear of readout & pills) -->
+      <div class="sky-day absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <!-- Sun (right sky below Live pills) -->
+        <div class="absolute top-[190px] right-4 sm:top-[76px] sm:right-20 sun-glow">
+          <svg width="104" height="104" viewBox="0 0 120 120" fill="none">
+            <circle cx="60" cy="60" r="46" fill="rgba(253, 224, 71, 0.25)"></circle>
+            <circle cx="60" cy="60" r="31" fill="url(#sunGrad)"></circle>
+            <g stroke="#fbbf24" stroke-width="3" stroke-linecap="round" opacity="0.75">
+              <line x1="60" y1="8" x2="60" y2="18"></line>
+              <line x1="60" y1="102" x2="60" y2="112"></line>
+              <line x1="8" y1="60" x2="18" y2="60"></line>
+              <line x1="102" y1="60" x2="112" y2="60"></line>
+              <line x1="23" y1="23" x2="30" y2="30"></line>
+              <line x1="90" y1="90" x2="97" y2="97"></line>
+              <line x1="97" y1="23" x2="90" y2="30"></line>
+              <line x1="30" y1="90" x2="23" y2="97"></line>
+            </g>
+            <defs>
+              <radialGradient id="sunGrad" cx="40%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#fef08a"></stop>
+                <stop offset="100%" stop-color="#f59e0b"></stop>
+              </radialGradient>
+            </defs>
+          </svg>
+        </div>
+
+        <!-- Cloud 1 overlapping Sun -->
+        <div class="cloud-a absolute top-[228px] right-2 sm:top-[116px] sm:right-14 opacity-95">
+          <svg width="124" height="52" viewBox="0 0 140 58" fill="none">
+            <path d="M26 50h86c12 0 21-8 21-19 0-10-8-18-18-19-3-9-12-15-22-15-10 0-19 6-22 15-3-1-6-2-9-2-11 0-20 8-22 18-8 1-14 7-14 14 0 5 0 8 0 8z" fill="url(#cloudGrad1)"></path>
+            <ellipse cx="44" cy="40" rx="34" ry="12" fill="white" opacity="0.96"></ellipse>
+            <circle cx="62" cy="30" r="18" fill="white" opacity="0.98"></circle>
+            <circle cx="88" cy="24" r="21" fill="white" opacity="0.98"></circle>
+            <ellipse cx="108" cy="39" rx="22" ry="13" fill="#f8fafc"></ellipse>
+            <defs>
+              <linearGradient id="cloudGrad1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff"></stop>
+                <stop offset="100%" stop-color="#e2e8f0"></stop>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+
+        <!-- Cloud 2 left mid-sky (clearly below hero readout) -->
+        <div class="cloud-b hidden sm:block absolute top-[188px] left-8 lg:left-20 opacity-85">
+          <svg width="108" height="44" viewBox="0 0 112 46" fill="none">
+            <ellipse cx="32" cy="32" rx="24" ry="10" fill="white" opacity="0.9"></ellipse>
+            <circle cx="52" cy="22" r="15" fill="white" opacity="0.92"></circle>
+            <circle cx="72" cy="25" r="12" fill="#f1f5f9" opacity="0.9"></circle>
+            <ellipse cx="78" cy="33" rx="22" ry="9" fill="#f1f5f9" opacity="0.88"></ellipse>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Sky Layer: Night (Moon positioned right sky below Live pills — zero overlap with %) -->
+      <div class="sky-night absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div id="starField" class="absolute inset-0"></div>
+
+        <!-- Crescent Moon -->
+        <div class="absolute top-[196px] right-5 sm:top-[86px] sm:right-20">
+          <svg width="78" height="78" viewBox="0 0 80 80" fill="none">
+            <circle cx="40" cy="40" r="36" fill="rgba(226, 232, 240, 0.08)"></circle>
+            <path d="M51.5 19.2A24 24 0 1 0 60.8 53.5 19.5 19.5 0 0 1 51.5 19.2Z" fill="url(#moonGrad)"></path>
+            <defs>
+              <linearGradient id="moonGrad" x1="20" y1="16" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f8fafc"></stop>
+                <stop offset="100%" stop-color="#cbd5e1"></stop>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Studio Horizon Line -->
+      <div class="stage-horizon absolute left-0 right-0 h-px" style="top: 75.2%;" aria-hidden="true"></div>
+
+      <!-- Top Overlay Row inside Stage -->
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+        <!-- Status Badges (Top Right on Desktop) -->
+        <div class="lg:order-2 flex flex-wrap items-center gap-2 lg:justify-end">
+          <span id="liveBadge" class="stage-pill text-[11px] font-mono px-3 py-1.5 rounded-full flex items-center gap-2">
+            <span id="liveDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="liveText">Menghubungkan...</span>
+          </span>
+          <span class="stage-pill text-[11px] font-mono px-3 py-1.5 rounded-full flex items-center gap-1.5">
+            <span id="skyLabel">Malam</span>
+            <span class="opacity-40">•</span>
+            <span id="localClock">--:--</span>
+          </span>
+        </div>
+
+        <!-- Readout + Inline Compact Threshold Bar (Top Left) -->
+        <div class="lg:order-1 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono uppercase tracking-widest" style="color: var(--stage-sub);">MISTY-01</span>
+            <span id="modeBadge" class="text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full stage-pill">
+              AUTO
+            </span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+            <!-- Humidity % + Machine Status -->
+            <div class="flex items-baseline gap-3">
+              <span id="latestHumidity" class="text-5xl sm:text-6xl font-bold tracking-tight leading-none" style="color: var(--stage-text);">--%</span>
+              <span id="latestStatusText" class="text-xs sm:text-sm font-mono font-semibold px-2.5 py-1 rounded-lg stage-pill whitespace-nowrap">
+                --
+              </span>
+            </div>
+
+            <!-- Inline Mini Threshold Bar (0% - 100%) -->
+            <div class="stage-pill rounded-2xl px-3.5 py-2.5 w-full max-w-[270px] sm:w-[248px]">
+              <div class="flex items-center justify-between text-[10px] font-mono mb-1.5">
+                <span class="uppercase tracking-wider" style="color: var(--stage-sub);">Ambang Batas</span>
+                <span id="heroZoneLabel" class="font-semibold text-slate-400">--</span>
+              </div>
+
+              <div class="relative pt-1 pb-0.5">
+                <!-- Track (0%..100%) -->
+                <div class="relative h-2.5 rounded-full overflow-hidden flex border border-black/15">
+                  <div class="h-full seg-on" style="width: 40%;" title="< 40%: ON"></div>
+                  <div class="h-full seg-hold" style="width: 10%;" title="40%–49%: HOLD"></div>
+                  <div class="h-full seg-off" style="width: 50%;" title="≥ 50%: OFF"></div>
+                </div>
+
+                <!-- Live Marker Dot on Hero Mini-Bar -->
+                <div id="heroBarMarker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 transition-all duration-700 ease-out" style="left: 50%;">
+                  <span id="heroBarDot" class="block w-3.5 h-3.5 rounded-full border-2 border-white shadow-md bg-slate-500"></span>
+                </div>
+              </div>
+
+              <!-- Exact Scale Labels (aligned to 0%, 40%, 50%, 100%) -->
+              <div class="relative h-3.5 mt-1 text-[9px] font-mono leading-none">
+                <span class="absolute left-0" style="color: var(--stage-sub);">0%</span>
+                <span class="absolute -translate-x-full pr-1 font-semibold text-cyan-400" style="left: 40%;">40%</span>
+                <span class="absolute translate-x-0 pl-1 font-semibold text-amber-400" style="left: 50%;">50%</span>
+                <span class="absolute right-0" style="color: var(--stage-sub);">100%</span>
+              </div>
+            </div>
+          </div>
+
+          <p id="statusSubtext" class="text-xs sm:text-sm font-medium" style="color: var(--stage-sub);">
+            Menunggu data telemetri pertama dari Hardhat...
+          </p>
+        </div>
+      </div>
+
+      <!-- Center Stage: 3D Isometric Humidifier + Mist + Power Button -->
+      <div class="relative z-10 flex-1 flex items-center justify-center my-2 sm:my-0">
+        <div id="unitWrapper" class="relative w-[270px] h-[270px] select-none">
+          <div id="unitAmbientGlow" class="unit-ambient-glow absolute left-1/2 -translate-x-1/2 rounded-full blur-2xl pointer-events-none"
+               style="bottom: 8px; width: 220px; height: 52px;"></div>
+
+          <!-- Animated Mist Plume -->
+          <div id="mistPlume" class="mist-plume absolute pointer-events-none z-20"
+               style="left: 48.9%; top: 32.5%; width: 0; height: 0;" aria-hidden="true">
+            <div class="mist-puff" style="--delay: 0s; --speed: 3.1s; --drift: 10px; --drift-end: -16px;"></div>
+            <div class="mist-puff" style="--delay: 0.55s; --speed: 3.4s; --drift: -12px; --drift-end: 18px;"></div>
+            <div class="mist-puff" style="--delay: 1.1s; --speed: 2.9s; --drift: 6px; --drift-end: -10px;"></div>
+            <div class="mist-puff" style="--delay: 1.65s; --speed: 3.6s; --drift: -8px; --drift-end: 14px;"></div>
+            <div class="mist-puff" style="--delay: 2.2s; --speed: 3.2s; --drift: 14px; --drift-end: -20px;"></div>
+            <div class="mist-puff" style="--delay: 2.75s; --speed: 3.0s; --drift: -6px; --drift-end: 8px;"></div>
+          </div>
+
+          <!-- 3D Humidifier SVG Body -->
+          <div id="unitBreathe" class="unit-breathe w-full h-full relative z-10">
+            <svg viewBox="0 0 280 280" class="w-full h-full overflow-visible" aria-label="Unit Humidifier 3D Misty">
+              <defs>
+                <linearGradient id="frontGrad" x1="0" y1="0" x2="0.15" y2="1">
+                  <stop offset="0%" style="stop-color: var(--unit-front-top);"></stop>
+                  <stop offset="100%" style="stop-color: var(--unit-front-bot);"></stop>
+                </linearGradient>
+                <linearGradient id="sideGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" style="stop-color: var(--unit-side-top);"></stop>
+                  <stop offset="100%" style="stop-color: var(--unit-side-bot);"></stop>
+                </linearGradient>
+                <linearGradient id="topGrad" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0%" style="stop-color: var(--unit-top-a);"></stop>
+                  <stop offset="100%" style="stop-color: var(--unit-top-b);"></stop>
+                </linearGradient>
+                <linearGradient id="glossGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="white" stop-opacity="0.10"></stop>
+                  <stop offset="35%" stop-color="white" stop-opacity="0.02"></stop>
+                  <stop offset="100%" stop-color="white" stop-opacity="0"></stop>
+                </linearGradient>
+                <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" style="stop-color: var(--unit-floor-shadow); stop-opacity: 0.72;"></stop>
+                  <stop offset="68%" style="stop-color: var(--unit-floor-shadow); stop-opacity: 0.25;"></stop>
+                  <stop offset="100%" style="stop-color: var(--unit-floor-shadow); stop-opacity: 0;"></stop>
+                </radialGradient>
+              </defs>
+
+              <ellipse cx="140" cy="249" rx="92" ry="15" fill="url(#floorShadow)"></ellipse>
+              <path d="M186,104 L214,82 L214,228 L186,250 Z" fill="url(#sideGrad)" stroke="var(--unit-stroke)" stroke-width="1"></path>
+
+              <g stroke="rgba(100,116,139,0.28)" stroke-width="1.4" stroke-linecap="round">
+                <line x1="194" y1="204" x2="206" y2="195"></line>
+                <line x1="194" y1="212" x2="206" y2="203"></line>
+                <line x1="194" y1="220" x2="206" y2="211"></line>
+                <line x1="194" y1="228" x2="206" y2="219"></line>
+              </g>
+
+              <path d="M60,104 L88,82 L214,82 L186,104 Z" fill="url(#topGrad)" stroke="var(--unit-stroke)" stroke-width="1"></path>
+
+              <ellipse cx="137" cy="93" rx="28" ry="7.2" fill="#0f172a" opacity="0.28"></ellipse>
+              <ellipse cx="137" cy="93" rx="22" ry="5.5" fill="#0f172a" stroke="rgba(148,163,184,0.32)" stroke-width="1"></ellipse>
+              <ellipse id="unitNozzleGlow" cx="137" cy="93" rx="14" ry="3.2" fill="#334155" opacity="0.45" style="transition: fill 0.4s ease, opacity 0.4s ease;"></ellipse>
+
+              <rect x="60" y="104" width="126" height="146" rx="4" fill="url(#frontGrad)" stroke="var(--unit-stroke)" stroke-width="1"></rect>
+              <rect x="61" y="105" width="44" height="144" rx="3" fill="url(#glossGrad)"></rect>
+              <line x1="62" y1="104.8" x2="184" y2="104.8" stroke="rgba(255,255,255,0.28)" stroke-width="1"></line>
+
+              <circle cx="123" cy="158" r="36" fill="none" stroke="rgba(100,116,139,0.20)" stroke-width="1.5"></circle>
+
+              <text x="123" y="213" text-anchor="middle" fill="var(--text-muted)" font-family="DM Sans, sans-serif" font-size="9" font-weight="600" letter-spacing="3.5" opacity="0.72">
+                MISTY
+              </text>
+
+              <rect id="ledStrip" x="86" y="229" width="74" height="4" rx="2" fill="#475569" style="transition: fill 0.4s ease, filter 0.4s ease;"></rect>
+            </svg>
+
+            <button
+              id="unitPowerBtn"
+              onclick="toggleUnitPower()"
+              aria-label="Nyalakan atau matikan humidifier"
+              title="Klik untuk toggle ON / OFF"
+              class="unit-power-btn state-off absolute rounded-full flex items-center justify-center cursor-pointer"
+              style="left: 43.93%; top: 56.43%; width: 62px; height: 62px; transform: translate(-50%, -50%);"
+            >
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v10"></path>
+                <path d="M18.4 6.6a9 9 0 1 1-12.77.04"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row inside Stage -->
+      <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="autoPillBtn"
+            onclick="sendControl('AUTO')"
+            class="auto-pill stage-pill active px-5 py-2 rounded-full text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer"
+          >
+            <span id="autoDot" class="w-2 h-2 rounded-full bg-current"></span>
+            Auto
+          </button>
+          <span id="controlFeedback" class="text-xs font-medium" style="color: var(--stage-sub);">
+            Klik tombol daya pada unit untuk kontrol manual
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs font-mono">
+          <div class="stage-pill px-3.5 py-2 rounded-full flex items-center gap-2">
+            <span style="color: var(--stage-sub);">Total Log Blockchain</span>
+            <span id="totalRecordsHero" class="font-bold text-emerald-500">0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Monitoring Strip: Hysteresis Card + Trend Chart -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Threshold Hysteresis Bar (Exact 0% - 100% linear scale) -->
+      <div class="surface-card rounded-2xl p-5 lg:col-span-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <h2 class="text-sm font-semibold text-main">Logika Ambang Batas (Hysteresis)</h2>
+            <span id="thresholdZoneBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full surface-elevated text-sub">--</span>
+          </div>
+          <p class="text-xs text-sub">Aturan otomatis backend Node.js untuk mencegah mesin <em>rapid cycling</em>.</p>
+        </div>
+
+        <div class="mt-6 mb-2">
+          <div class="relative pt-7 pb-1">
+            <!-- Current Position Marker (exact linear 0%..100%) -->
+            <div id="thresholdMarker" class="absolute top-0 -translate-x-1/2 flex flex-col items-center transition-all duration-700 ease-out z-10" style="left: 50%;">
+              <span id="thresholdValueLabel" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-500 text-white shadow">
+                --%
+              </span>
+              <span id="thresholdStem" class="w-0.5 h-5 bg-slate-500 transition-colors duration-300"></span>
+            </div>
+
+            <!-- Bar Track (0%..100% linear: 40% cyan | 10% vivid amber-orange | 50% slate) -->
+            <div class="relative h-3.5 rounded-full overflow-hidden flex border border-hairline">
+              <div class="h-full seg-on" style="width: 40%;" title="Humidity < 40%: ON"></div>
+              <div class="h-full seg-hold" style="width: 10%;" title="40% - 49%: HOLD"></div>
+              <div class="h-full seg-off" style="width: 50%;" title="Humidity >= 50%: OFF"></div>
+            </div>
+
+            <!-- Exact Scale Ticks & Labels aligned to pixel borders -->
+            <div class="relative h-6 mt-0.5 text-[10px] font-mono">
+              <!-- Tick 0% -->
+              <span class="absolute left-0 top-1 text-muted">0%</span>
+
+              <!-- Tick 40% -->
+              <span class="w-px h-1.5 bg-cyan-500 absolute top-0" style="left: 40%;"></span>
+              <span class="absolute top-1.5 -translate-x-full pr-1 sm:translate-x-[-50%] sm:pr-0 text-cyan-400 font-semibold" style="left: 40%;">40%</span>
+
+              <!-- Tick 50% -->
+              <span class="w-px h-1.5 bg-amber-500 absolute top-0" style="left: 50%;"></span>
+              <span class="absolute top-1.5 translate-x-0 pl-1 sm:translate-x-[-50%] sm:pl-0 text-amber-500 font-semibold" style="left: 50%;">50%</span>
+
+              <!-- Tick 100% -->
+              <span class="absolute right-0 top-1 text-muted">100%</span>
+            </div>
+          </div>
+
+          <!-- Legend Cards (Active Zone Highlighted) -->
+          <div class="grid grid-cols-3 gap-2 mt-4 text-[11px]">
+            <div id="legendOn" class="surface-elevated zone-card rounded-xl p-2.5 text-center">
+              <span class="block font-mono font-bold text-cyan-400">< 40%</span>
+              <span class="text-sub">Mesin ON</span>
+            </div>
+            <div id="legendHold" class="surface-elevated zone-card rounded-xl p-2.5 text-center">
+              <span class="block font-mono font-bold text-amber-500">40–49%</span>
+              <span class="text-sub">HOLD</span>
+            </div>
+            <div id="legendOff" class="surface-elevated zone-card rounded-xl p-2.5 text-center">
+              <span class="block font-mono font-bold text-slate-400">≥ 50%</span>
+              <span class="text-sub">Mesin OFF</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini Humidity Trend Chart (Pure SVG) -->
+      <div class="surface-card rounded-2xl p-5 lg:col-span-7 flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-main">Tren Kelembapan (On-Chain)</h2>
+            <p class="text-xs text-sub">Kurva real-time dari catatan terbaru Smart Contract.</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-mono text-sub">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-cyan-400"></span>ON</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-400"></span>OFF</span>
+            <span id="trendCountLabel" class="px-2 py-0.5 rounded-full surface-elevated">0/15 log</span>
+          </div>
+        </div>
+        <div class="flex-1 flex items-center justify-center min-h-[168px]">
+          <svg id="trendChartSvg" viewBox="0 0 600 175" class="w-full h-[175px]">
+            <text x="300" y="92" text-anchor="middle" fill="var(--text-muted)" font-size="12" font-family="DM Sans, sans-serif">
+              Menunggu data dari blockchain untuk menggambar grafik...
+            </text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel Verifikasi Integritas & Simulasi Manipulasi Data (Stage 6) -->
+    <section class="surface-card rounded-2xl p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold text-amber-400">Verifikasi Integritas & Simulasi Manipulasi Data</h2>
+          <p class="text-xs text-sub">Buktikan <em>avalanche effect</em> SHA256: pilih log dari tabel atau gunakan simulasi satu klik.</p>
+        </div>
+        <span id="hashHint" class="text-[11px] font-mono text-muted">Stage 6 · Tamper Detection</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <div>
+          <label for="vDeviceId" class="block text-xs text-sub mb-1">Device ID</label>
+          <input id="vDeviceId" type="text" class="surface-input w-full rounded-xl px-3 py-2 text-sm font-mono" placeholder="MISTY-01" />
+        </div>
+        <div>
+          <label for="vHumidity" class="block text-xs text-sub mb-1">Humidity (%) <span class="text-amber-400">— bisa diubah</span></label>
+          <input id="vHumidity" type="number" class="surface-input w-full rounded-xl px-3 py-2 text-sm font-mono text-amber-400 font-semibold" placeholder="38" />
+        </div>
+        <div>
+          <label for="vStatus" class="block text-xs text-sub mb-1">Status Mesin</label>
+          <input id="vStatus" type="text" class="surface-input w-full rounded-xl px-3 py-2 text-sm font-mono" placeholder="ON / OFF" />
+        </div>
+        <div>
+          <label for="vTimestamp" class="block text-xs text-sub mb-1">Timestamp (Unix)</label>
+          <input id="vTimestamp" type="number" class="surface-input w-full rounded-xl px-3 py-2 text-sm font-mono" placeholder="1796785020" />
+        </div>
+      </div>
+
+      <div class="surface-elevated rounded-xl p-3.5 mb-4 space-y-2.5">
+        <div>
+          <div class="flex items-center justify-between text-[11px] mb-1">
+            <span class="text-sub font-medium">SHA256 Asli Tersimpan di Blockchain (Immutable)</span>
+            <span id="cmpStatusBadge" class="font-mono text-muted">Belum diuji</span>
+          </div>
+          <input id="vOnChainHash" type="text" readonly class="surface-input w-full rounded-lg px-3 py-1.5 text-xs font-mono text-sub" placeholder="Klik 'Uji Hash' pada tabel di bawah atau tombol Simulasi Tamper..." />
+        </div>
+        <div id="hashCompareBox" class="hidden">
+          <div class="flex items-center justify-between text-[11px] mb-1">
+            <span class="text-sub font-medium">SHA256 Hasil Hitung Ulang (Browser Web Crypto)</span>
+            <span id="cmpDiffCount" class="font-mono"></span>
+          </div>
+          <div id="cmpRecalc" class="surface-input rounded-lg px-3 py-1.5 text-xs font-mono hash-break leading-relaxed"></div>
+        </div>
+      </div>
+
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="verifyIntegrity()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-4 py-2 rounded-xl text-sm transition cursor-pointer">
+            Hitung Ulang & Verifikasi Hash
+          </button>
+          <button onclick="simulateTamper()" class="bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-400 font-semibold px-4 py-2 rounded-xl text-sm transition cursor-pointer">
+            Simulasi Tamper (+20%)
+          </button>
+        </div>
+        <div id="verifyResult" class="text-xs sm:text-sm font-medium px-4 py-2 rounded-xl surface-elevated text-sub">
           Menunggu pengujian data...
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- Tabel Riwayat Data Blockchain -->
-    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center">
-        <h2 class="text-lg font-semibold">Riwayat Transaksi Blockchain (Hardhat Ledger)</h2>
-        <button onclick="loadRecords()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg">Refresh Manual</button>
+    <section class="surface-card rounded-2xl overflow-hidden">
+      <div class="px-5 sm:px-6 py-4 border-b border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold text-main">Riwayat Transaksi Blockchain (Hardhat Ledger)</h2>
+          <p class="text-xs text-sub">Setiap log menyertakan nomor blok, segel SHA256, dan Transaction Hash yang tidak dapat diubah.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportCSV()" class="text-xs font-medium surface-elevated hover:opacity-85 px-3 py-1.5 rounded-lg text-main transition cursor-pointer">
+            Export CSV
+          </button>
+          <button onclick="loadRecords()" class="text-xs font-medium surface-elevated hover:opacity-85 px-3 py-1.5 rounded-lg text-main transition cursor-pointer">
+            Refresh Manual
+          </button>
+        </div>
       </div>
+
+      <div id="connectionAlert" class="hidden px-5 py-3 text-xs font-medium bg-rose-500/10 text-rose-400 border-b border-rose-500/25"></div>
+
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-sm">
           <thead>
-            <tr class="bg-slate-950/60 text-slate-400 text-xs uppercase border-b border-slate-800">
+            <tr class="surface-elevated text-sub text-[11px] uppercase tracking-wider border-b border-hairline">
               <th class="py-3 px-4">#</th>
+              <th class="py-3 px-4">Block #</th>
               <th class="py-3 px-4">Waktu</th>
               <th class="py-3 px-4">Kelembapan</th>
               <th class="py-3 px-4">Mesin Uap</th>
@@ -98,18 +823,375 @@
               <th class="py-3 px-4 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody id="recordsTable" class="divide-y divide-slate-800 font-mono text-xs">
+          <tbody id="recordsTable" class="divide-y divide-slate-500/15 font-mono text-xs">
             <tr>
-              <td colspan="7" class="py-6 text-center text-slate-500">Memuat data dari Hardhat...</td>
+              <td colspan="8" class="py-8 text-center text-muted">Memuat data dari Hardhat...</td>
             </tr>
           </tbody>
         </table>
       </div>
-    </div>
+    </section>
+
   </div>
 
   <script>
     let allRecords = [];
+    let currentDisplayStatus = "OFF";
+    let localMode = "AUTO";
+    let controlOverrideUntil = 0;
+    let lastSuccessAt = null;
+    let themeMode = "auto";
+
+    // Twinkling stars
+    (function initStars() {
+      const container = document.getElementById("starField");
+      const stars = [
+        { t: 10, l: 24, s: 2, d: 3.1, dl: 0.2 },
+        { t: 16, l: 38, s: 1.5, d: 4.2, dl: 1.1 },
+        { t: 8, l: 52, s: 2.5, d: 3.6, dl: 0.6 },
+        { t: 22, l: 64, s: 2, d: 2.8, dl: 1.8 },
+        { t: 12, l: 74, s: 1.5, d: 4.5, dl: 0.4 },
+        { t: 18, l: 86, s: 2.2, d: 3.4, dl: 1.4 },
+        { t: 30, l: 18, s: 1.5, d: 3.9, dl: 0.9 },
+        { t: 34, l: 31, s: 2, d: 2.9, dl: 2.1 },
+        { t: 28, l: 47, s: 1.5, d: 4.8, dl: 0.3 },
+        { t: 39, l: 72, s: 2, d: 3.2, dl: 1.6 },
+        { t: 32, l: 91, s: 1.5, d: 4.0, dl: 0.7 },
+        { t: 46, l: 11, s: 1.8, d: 3.7, dl: 1.2 },
+        { t: 48, l: 26, s: 1.5, d: 4.4, dl: 0.5 },
+        { t: 44, l: 80, s: 1.8, d: 3.3, dl: 2.3 },
+        { t: 54, l: 68, s: 1.4, d: 4.1, dl: 0.8 },
+        { t: 58, l: 88, s: 2, d: 3.5, dl: 1.5 },
+        { t: 14, l: 94, s: 1.6, d: 3.8, dl: 1.9 },
+        { t: 62, l: 16, s: 1.4, d: 4.6, dl: 0.2 },
+      ];
+      container.innerHTML = stars
+        .map(
+          (st) =>
+            `<span class="star" style="top:${st.t}%;left:${st.l}%;width:${st.s}px;height:${st.s}px;--dur:${st.d}s;--delay:${st.dl}s;"></span>`
+        )
+        .join("");
+    })();
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/'/g, "'");
+    }
+
+    // Theme Management
+    function getAutoTheme() {
+      const hour = new Date().getHours();
+      return hour >= 6 && hour < 18 ? "day" : "night";
+    }
+
+    function applyTheme() {
+      const resolved = themeMode === "auto" ? getAutoTheme() : themeMode;
+      document.documentElement.setAttribute("data-theme", resolved);
+
+      ["day", "night", "auto"].forEach((m) => {
+        const btn = document.getElementById("theme" + m.charAt(0).toUpperCase() + m.slice(1));
+        if (btn) btn.classList.toggle("active", themeMode === m);
+      });
+
+      document.getElementById("skyLabel").textContent = resolved === "day" ? "Siang" : "Malam";
+      updateClock();
+    }
+
+    function setThemeMode(mode) {
+      themeMode = mode;
+      try { localStorage.setItem("mistyThemeMode", mode); } catch (_) {}
+      applyTheme();
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("localClock").textContent = now.toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+
+    try {
+      const saved = localStorage.getItem("mistyThemeMode");
+      if (saved === "day" || saved === "night" || saved === "auto") themeMode = saved;
+    } catch (_) {}
+    applyTheme();
+    setInterval(() => {
+      updateClock();
+      if (themeMode === "auto") applyTheme();
+    }, 30000);
+
+    async function copyContractAddr() {
+      const addr = document.getElementById("contractAddr").textContent;
+      if (!addr || addr === "Loading...") return;
+      try {
+        await navigator.clipboard.writeText(addr);
+        const hint = document.getElementById("contractCopyHint");
+        hint.classList.remove("hidden");
+        setTimeout(() => hint.classList.add("hidden"), 1500);
+      } catch (_) {}
+    }
+
+    // 3D Humidifier Visual State
+    function updateUnitVisual(status, humidity) {
+      currentDisplayStatus = status;
+      const isOn = status === "ON";
+      const isDryWarn = !isOn && typeof humidity === "number" && humidity < 40;
+
+      const powerBtn = document.getElementById("unitPowerBtn");
+      const mist = document.getElementById("mistPlume");
+      const led = document.getElementById("ledStrip");
+      const nozzleGlow = document.getElementById("unitNozzleGlow");
+      const ambient = document.getElementById("unitAmbientGlow");
+      const breathe = document.getElementById("unitBreathe");
+      const statusBadge = document.getElementById("latestStatusText");
+      const modeBadge = document.getElementById("modeBadge");
+      const autoPill = document.getElementById("autoPillBtn");
+      const subtext = document.getElementById("statusSubtext");
+
+      powerBtn.classList.remove("state-on", "state-off", "state-dry-warn");
+      if (isOn) powerBtn.classList.add("state-on");
+      else if (isDryWarn) powerBtn.classList.add("state-dry-warn");
+      else powerBtn.classList.add("state-off");
+
+      mist.classList.toggle("active", isOn);
+      breathe.classList.toggle("active", isOn);
+
+      ambient.classList.remove("on", "warn");
+      if (isOn) {
+        led.setAttribute("fill", "#22d3ee");
+        led.style.filter = "drop-shadow(0 0 6px #22d3ee)";
+        nozzleGlow.setAttribute("fill", "#22d3ee");
+        nozzleGlow.style.opacity = "0.75";
+        ambient.classList.add("on");
+      } else if (isDryWarn) {
+        led.setAttribute("fill", "#f59e0b");
+        led.style.filter = "drop-shadow(0 0 5px #f59e0b)";
+        nozzleGlow.setAttribute("fill", "#f59e0b");
+        nozzleGlow.style.opacity = "0.35";
+        ambient.classList.add("warn");
+      } else {
+        led.setAttribute("fill", "#64748b");
+        led.style.filter = "none";
+        nozzleGlow.setAttribute("fill", "#334155");
+        nozzleGlow.style.opacity = "0.35";
+      }
+
+      statusBadge.textContent = isOn ? "MESIN ON" : "MESIN OFF";
+      statusBadge.style.color = isOn ? "#22d3ee" : isDryWarn ? "#f59e0b" : "var(--stage-sub)";
+      modeBadge.textContent = localMode;
+      autoPill.classList.toggle("active", localMode === "AUTO");
+
+      if (typeof humidity !== "number" || Number.isNaN(humidity)) {
+        subtext.textContent = "Menunggu data telemetri pertama dari Hardhat...";
+        return;
+      }
+
+      if (localMode === "MANUAL") {
+        subtext.textContent = isDryWarn
+          ? "Manual OFF aktif • Peringatan: ruangan kering (<40%)"
+          : "Mode manual aktif • Mengabaikan threshold otomatis";
+      } else if (humidity < 40) {
+        subtext.textContent = "Ruangan kering (<40%) • Menyalakan uap otomatis";
+      } else if (humidity >= 50) {
+        subtext.textContent = "Target tercapai (≥50%) • Mesin uap mati otomatis";
+      } else {
+        subtext.textContent = "Rentang ideal (40%–49%) • Mempertahankan status";
+      }
+    }
+
+    // Synchronized Threshold Bars (Hero Mini-Bar + Hysteresis Card — exact 0%..100%)
+    function updateThresholdBar(humidity) {
+      const marker = document.getElementById("thresholdMarker");
+      const label = document.getElementById("thresholdValueLabel");
+      const stem = document.getElementById("thresholdStem");
+      const zoneBadge = document.getElementById("thresholdZoneBadge");
+      const legendOn = document.getElementById("legendOn");
+      const legendHold = document.getElementById("legendHold");
+      const legendOff = document.getElementById("legendOff");
+
+      const heroMarker = document.getElementById("heroBarMarker");
+      const heroDot = document.getElementById("heroBarDot");
+      const heroZoneLabel = document.getElementById("heroZoneLabel");
+
+      legendOn.classList.remove("active-on");
+      legendHold.classList.remove("active-hold");
+      legendOff.classList.remove("active-off");
+
+      if (typeof humidity !== "number" || Number.isNaN(humidity)) {
+        label.textContent = "--%";
+        zoneBadge.textContent = "--";
+        heroZoneLabel.textContent = "--";
+        return;
+      }
+
+      const pct = Math.max(0, Math.min(100, humidity));
+      marker.style.left = `${pct}%`;
+      heroMarker.style.left = `${pct}%`;
+      label.textContent = `${humidity}%`;
+
+      if (humidity < 40) {
+        label.className = "text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-cyan-500 text-slate-950 shadow";
+        stem.style.backgroundColor = "#06b6d4";
+        zoneBadge.textContent = "ZONA ON (<40%)";
+        zoneBadge.className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-400";
+        legendOn.classList.add("active-on");
+
+        heroDot.style.backgroundColor = "#06b6d4";
+        heroZoneLabel.textContent = "ZONA ON";
+        heroZoneLabel.className = "font-semibold text-cyan-400";
+      } else if (humidity < 50) {
+        label.className = "text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-amber-500 text-slate-950 shadow";
+        stem.style.backgroundColor = "#f59e0b";
+        zoneBadge.textContent = "ZONA HOLD (40–49%)";
+        zoneBadge.className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-500";
+        legendHold.classList.add("active-hold");
+
+        heroDot.style.backgroundColor = "#f59e0b";
+        heroZoneLabel.textContent = "ZONA HOLD";
+        heroZoneLabel.className = "font-semibold text-amber-500";
+      } else {
+        label.className = "text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-slate-500 text-white shadow";
+        stem.style.backgroundColor = "#64748b";
+        zoneBadge.textContent = "ZONA OFF (≥50%)";
+        zoneBadge.className = "text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-500/20 text-sub";
+        legendOff.classList.add("active-off");
+
+        heroDot.style.backgroundColor = "#64748b";
+        heroZoneLabel.textContent = "ZONA OFF";
+        heroZoneLabel.className = "font-semibold text-slate-400";
+      }
+    }
+
+    // Pure SVG Trend Chart (Last 15 records)
+    function renderTrendChart(records) {
+      const svg = document.getElementById("trendChartSvg");
+      const slice = records.slice(-15);
+      document.getElementById("trendCountLabel").textContent = `${slice.length}/15 log`;
+
+      if (slice.length === 0) {
+        svg.innerHTML = `<text x="300" y="92" text-anchor="middle" fill="var(--text-muted)" font-size="12" font-family="DM Sans, sans-serif">Menunggu data dari blockchain untuk menggambar grafik...</text>`;
+        return;
+      }
+
+      const W = 600, H = 175;
+      const pad = { top: 18, right: 20, bottom: 26, left: 36 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const vals = slice.map((r) => r.humidity);
+      const minY = Math.min(28, ...vals) - 3;
+      const maxY = Math.max(58, ...vals) + 3;
+      const rangeY = Math.max(10, maxY - minY);
+
+      const xAt = (i) => (slice.length === 1 ? pad.left + plotW / 2 : pad.left + (i / (slice.length - 1)) * plotW);
+      const yAt = (v) => pad.top + ((maxY - v) / rangeY) * plotH;
+
+      const y40 = yAt(40);
+      const y50 = yAt(50);
+
+      const points = slice.map((r, i) => ({ x: xAt(i), y: yAt(r.humidity), r }));
+      const linePath = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+      const areaPath = `${linePath} L${points[points.length - 1].x.toFixed(1)},${(pad.top + plotH).toFixed(1)} L${points[0].x.toFixed(1)},${(pad.top + plotH).toFixed(1)} Z`;
+
+      const dots = points
+        .map((p) => {
+          const fill = p.r.humidifierStatus === "ON" ? "#22d3ee" : "#94a3b8";
+          const tStr = new Date(p.r.timestamp * 1000).toLocaleTimeString("id-ID");
+          return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.2" fill="${fill}" stroke="var(--surface)" stroke-width="1.5"><title>#${p.r.index} (${tStr}) • ${p.r.humidity}% • ${escapeHtml(p.r.humidifierStatus)}</title></circle>`;
+        })
+        .join("");
+
+      const xLabels =
+        slice.length === 1
+          ? `<text x="${points[0].x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">#${slice[0].index}</text>`
+          : `
+            <text x="${pad.left}" y="${H - 6}" text-anchor="start" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">#${slice[0].index}</text>
+            <text x="${pad.left + plotW / 2}" y="${H - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">${new Date(slice[Math.floor(slice.length / 2)].timestamp * 1000).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</text>
+            <text x="${W - pad.right}" y="${H - 6}" text-anchor="end" fill="var(--text-muted)" font-size="10" font-family="JetBrains Mono, monospace">#${slice[slice.length - 1].index}</text>
+          `;
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="trendAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.28"></stop>
+            <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.01"></stop>
+          </linearGradient>
+        </defs>
+        <rect x="${pad.left}" y="${Math.min(y40, y50).toFixed(1)}" width="${plotW}" height="${Math.abs(y40 - y50).toFixed(1)}" fill="rgba(245, 158, 11, 0.14)"></rect>
+        <line x1="${pad.left}" y1="${y50.toFixed(1)}" x2="${W - pad.right}" y2="${y50.toFixed(1)}" stroke="rgba(245,158,11,0.55)" stroke-dasharray="4 4"></line>
+        <text x="${pad.left - 6}" y="${(y50 + 3).toFixed(1)}" text-anchor="end" fill="#f59e0b" font-size="10" font-family="JetBrains Mono, monospace">50%</text>
+        <line x1="${pad.left}" y1="${y40.toFixed(1)}" x2="${W - pad.right}" y2="${y40.toFixed(1)}" stroke="rgba(34,211,238,0.55)" stroke-dasharray="4 4"></line>
+        <text x="${pad.left - 6}" y="${(y40 + 3).toFixed(1)}" text-anchor="end" fill="#22d3ee" font-size="10" font-family="JetBrains Mono, monospace">40%</text>
+        <text x="${pad.left - 6}" y="${pad.top + 4}" text-anchor="end" fill="var(--text-muted)" font-size="9" font-family="JetBrains Mono, monospace">${Math.round(maxY)}%</text>
+        <text x="${pad.left - 6}" y="${pad.top + plotH}" text-anchor="end" fill="var(--text-muted)" font-size="9" font-family="JetBrains Mono, monospace">${Math.round(minY)}%</text>
+        ${slice.length > 1 ? `<path d="${areaPath}" fill="url(#trendAreaGrad)"></path><path d="${linePath}" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>` : ""}
+        ${dots}
+        ${xLabels}
+      `;
+    }
+
+    function toggleUnitPower() {
+      const nextAction = currentDisplayStatus === "ON" ? "OFF" : "ON";
+      sendControl(nextAction);
+    }
+
+    async function sendControl(action) {
+      const feedback = document.getElementById("controlFeedback");
+      try {
+        const res = await fetch("/api/control", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          const latestHumidity = allRecords.length > 0 ? allRecords[allRecords.length - 1].humidity : undefined;
+          if (action === "AUTO") {
+            localMode = "AUTO";
+            controlOverrideUntil = 0;
+            feedback.textContent = "Kembali ke mode otomatis (<40% ON, ≥50% OFF)";
+            updateUnitVisual(currentDisplayStatus, latestHumidity);
+          } else {
+            localMode = "MANUAL";
+            controlOverrideUntil = Date.now() + 7000;
+            feedback.textContent = `Perintah manual ${action} dikirim • menunggu sinkron blok...`;
+            updateUnitVisual(action, latestHumidity);
+          }
+        } else {
+          feedback.textContent = data.error || "Perintah ditolak backend.";
+        }
+      } catch (err) {
+        feedback.textContent = "Gagal mengirim perintah — pastikan dashboard.js & backend.js aktif.";
+        console.error("Gagal mengirim perintah kontrol:", err);
+      }
+    }
+
+    function updateLiveIndicator(ok, errMsg) {
+      const dot = document.getElementById("liveDot");
+      const text = document.getElementById("liveText");
+      const alertBox = document.getElementById("connectionAlert");
+
+      if (!ok) {
+        dot.className = "w-2 h-2 rounded-full bg-rose-500";
+        text.textContent = "Terputus";
+        alertBox.textContent = errMsg || "Koneksi ke server / Hardhat terputus. Pastikan npx hardhat node & dashboard.js sedang menyala.";
+        alertBox.classList.remove("hidden");
+        return;
+      }
+
+      alertBox.classList.add("hidden");
+      const sec = lastSuccessAt ? Math.max(0, Math.floor((Date.now() - lastSuccessAt) / 1000)) : 0;
+      dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-pulse";
+      text.textContent = sec <= 1 ? "Live • baru saja" : `Live • ${sec} dtk lalu`;
+    }
+
+    setInterval(() => {
+      if (lastSuccessAt) updateLiveIndicator(true);
+    }, 1000);
 
     async function sha256Hex(message) {
       const msgBuffer = new TextEncoder().encode(message);
@@ -118,53 +1200,80 @@
       return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
     }
 
+    function diffHexHtml(orig, recalc) {
+      let diffCount = 0;
+      const html = recalc
+        .split("")
+        .map((ch, idx) => {
+          if (orig && orig[idx] !== ch) {
+            diffCount++;
+            return `<span class="text-rose-400 font-bold bg-rose-500/20 rounded-[2px]">${ch}</span>`;
+          }
+          return `<span class="text-emerald-400">${ch}</span>`;
+        })
+        .join("");
+      return { html, diffCount };
+    }
+
     async function loadRecords() {
       try {
         const res = await fetch("/api/records");
         const data = await res.json();
-        if (data.error) return;
+        if (data.error) {
+          updateLiveIndicator(false, `Error blockchain: ${data.error}`);
+          return;
+        }
+
+        lastSuccessAt = Date.now();
+        updateLiveIndicator(true);
 
         document.getElementById("contractAddr").textContent = data.contractAddress;
-        allRecords = data.records;
-        document.getElementById("totalRecords").textContent = allRecords.length;
+        allRecords = Array.isArray(data.records) ? data.records : [];
+        document.getElementById("totalRecordsHero").textContent = allRecords.length;
+
+        renderTrendChart(allRecords);
 
         if (allRecords.length > 0) {
           const latest = allRecords[allRecords.length - 1];
           document.getElementById("latestHumidity").textContent = latest.humidity + "%";
-          const statusEl = document.getElementById("latestStatus");
-          statusEl.textContent = latest.humidifierStatus;
-          statusEl.className =
-            latest.humidifierStatus === "ON"
-              ? "text-4xl font-bold text-cyan-400 mt-2"
-              : "text-4xl font-bold text-slate-400 mt-2";
+          updateThresholdBar(latest.humidity);
+
+          if (Date.now() > controlOverrideUntil || latest.humidifierStatus === currentDisplayStatus) {
+            controlOverrideUntil = 0;
+            updateUnitVisual(latest.humidifierStatus, latest.humidity);
+          } else {
+            updateUnitVisual(currentDisplayStatus, latest.humidity);
+          }
+        } else {
+          updateUnitVisual(currentDisplayStatus, undefined);
         }
 
         const tbody = document.getElementById("recordsTable");
         if (allRecords.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-500">Belum ada data. Jalankan backend.js dan simulator.js.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-muted font-sans">Belum ada log di Smart Contract. Jalankan backend.js dan simulator.js, lalu pastikan alamat kontrak sesuai.</td></tr>';
           return;
         }
 
-        // Tampilkan data terbaru di paling atas
         const reversed = [...allRecords].reverse();
         tbody.innerHTML = reversed
           .map((r) => {
             const dateStr = new Date(r.timestamp * 1000).toLocaleTimeString("id-ID");
             const badge =
               r.humidifierStatus === "ON"
-                ? '<span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">ON</span>'
-                : '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400">OFF</span>';
+                ? '<span class="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-400 font-semibold">ON</span>'
+                : '<span class="px-2 py-0.5 rounded-md bg-slate-500/20 text-sub font-semibold">OFF</span>';
 
             return `
-              <tr class="hover:bg-slate-800/40">
-                <td class="py-3 px-4 text-slate-400">${r.index}</td>
-                <td class="py-3 px-4">${dateStr}</td>
-                <td class="py-3 px-4 font-bold text-white">${r.humidity}%</td>
+              <tr class="table-row-hover transition">
+                <td class="py-3 px-4 text-sub">${r.index}</td>
+                <td class="py-3 px-4 text-muted">#${r.blockNumber ?? "-"}</td>
+                <td class="py-3 px-4 text-main">${dateStr}</td>
+                <td class="py-3 px-4 font-bold text-main">${r.humidity}%</td>
                 <td class="py-3 px-4">${badge}</td>
-                <td class="py-3 px-4 text-emerald-400" title="${r.dataHash}">${r.dataHash.slice(0, 16)}...</td>
-                <td class="py-3 px-4 text-purple-400" title="${r.txHash}">${r.txHash.slice(0, 16)}...</td>
+                <td class="py-3 px-4 text-emerald-400" title="${escapeHtml(r.dataHash)}">${escapeHtml(r.dataHash.slice(0, 16))}...</td>
+                <td class="py-3 px-4 text-sky-400" title="${escapeHtml(r.txHash)}">${escapeHtml(r.txHash.slice(0, 16))}...</td>
                 <td class="py-3 px-4 text-right">
-                  <button onclick="selectForVerify(${r.index})" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 px-3 py-1 rounded">
+                  <button onclick="selectForVerify(${r.index})" class="bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-400 font-sans font-semibold px-3 py-1 rounded-lg transition cursor-pointer">
                     Uji Hash
                   </button>
                 </td>
@@ -173,6 +1282,7 @@
           })
           .join("");
       } catch (err) {
+        updateLiveIndicator(false, "Gagal menghubungi /api/records — pastikan node dashboard.js aktif.");
         console.error(err);
       }
     }
@@ -190,26 +1300,112 @@
       verifyIntegrity();
     }
 
+    function simulateTamper() {
+      if (!document.getElementById("vOnChainHash").value) {
+        if (allRecords.length === 0) {
+          const resultBox = document.getElementById("verifyResult");
+          resultBox.className = "text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-400";
+          resultBox.textContent = "Belum ada data blockchain untuk disimulasikan.";
+          return;
+        }
+        const latest = allRecords[allRecords.length - 1];
+        document.getElementById("vDeviceId").value = latest.deviceId;
+        document.getElementById("vHumidity").value = latest.humidity;
+        document.getElementById("vStatus").value = latest.humidifierStatus;
+        document.getElementById("vTimestamp").value = latest.timestamp;
+        document.getElementById("vOnChainHash").value = latest.dataHash;
+      }
+
+      const humInput = document.getElementById("vHumidity");
+      const current = Number(humInput.value) || 40;
+      humInput.value = current >= 70 ? current - 25 : current + 20;
+      verifyIntegrity();
+    }
+
     async function verifyIntegrity() {
       const deviceId = document.getElementById("vDeviceId").value;
       const humidity = document.getElementById("vHumidity").value;
       const status = document.getElementById("vStatus").value;
       const timestamp = document.getElementById("vTimestamp").value;
-      const onChainHash = document.getElementById("vOnChainHash").value;
+      const onChainHash = document.getElementById("vOnChainHash").value.trim().toLowerCase();
+      const resultBox = document.getElementById("verifyResult");
+      const compareBox = document.getElementById("hashCompareBox");
+      const cmpRecalc = document.getElementById("cmpRecalc");
+      const cmpBadge = document.getElementById("cmpStatusBadge");
+      const cmpDiff = document.getElementById("cmpDiffCount");
 
-      if (!onChainHash) return;
+      if (!onChainHash) {
+        resultBox.className = "text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-400";
+        resultBox.textContent = "Pilih salah satu baris dengan tombol 'Uji Hash' terlebih dahulu.";
+        return;
+      }
 
       const rawPayload = `${deviceId}|${humidity}|${status}|${timestamp}`;
-      const recalculatedHash = await sha256Hex(rawPayload);
-      const resultBox = document.getElementById("verifyResult");
+      const recalculatedHash = (await sha256Hex(rawPayload)).toLowerCase();
+      const { html, diffCount } = diffHexHtml(onChainHash, recalculatedHash);
+
+      compareBox.classList.remove("hidden");
+      cmpRecalc.innerHTML = html;
 
       if (recalculatedHash === onChainHash) {
-        resultBox.className = "text-sm font-semibold px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300";
+        cmpBadge.textContent = "64/64 karakter identik";
+        cmpBadge.className = "font-mono text-emerald-400 font-semibold";
+        cmpDiff.textContent = "0 perbedaan";
+        cmpDiff.className = "font-mono text-emerald-400";
+        resultBox.className = "text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400";
         resultBox.textContent = "VALID: Data asli & sesuai dengan catatan Blockchain!";
       } else {
-        resultBox.className = "text-sm font-semibold px-4 py-2 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300";
-        resultBox.textContent = `TAMPERED (TIDAK VALID): Data telah diubah! Hash baru: ${recalculatedHash.slice(0, 16)}...`;
+        cmpBadge.textContent = "Hash tidak cocok";
+        cmpBadge.className = "font-mono text-rose-400 font-semibold";
+        cmpDiff.textContent = `${diffCount}/64 karakter berubah`;
+        cmpDiff.className = "font-mono text-rose-400 font-semibold";
+        resultBox.className = "text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-400";
+        resultBox.textContent = "TAMPERED (TIDAK VALID): Data terdeteksi telah diubah!";
       }
+    }
+
+    ["vDeviceId", "vHumidity", "vStatus", "vTimestamp"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => {
+        if (document.getElementById("vOnChainHash").value) {
+          document.getElementById("hashHint").textContent = "Input diubah • klik Verifikasi";
+        }
+      });
+    });
+
+    function exportCSV() {
+      if (allRecords.length === 0) return;
+      const headers = [
+        "Index",
+        "BlockNumber",
+        "TimestampUnix",
+        "WaktuLokal",
+        "DeviceID",
+        "Humidity",
+        "HumidifierStatus",
+        "SHA256DataHash",
+        "TxHash",
+      ];
+      const rows = allRecords.map((r) => [
+        r.index,
+        r.blockNumber ?? "",
+        r.timestamp,
+        `"${new Date(r.timestamp * 1000).toLocaleString("id-ID")}"`,
+        r.deviceId,
+        r.humidity,
+        r.humidifierStatus,
+        r.dataHash,
+        r.txHash,
+      ]);
+      const csv = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `misty-audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
 
     loadRecords();
